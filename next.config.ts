@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // /estudio lee el HTML desde /studio en tiempo de ejecución: incluirlo en el despliegue
+  outputFileTracingIncludes: {
+    "/estudio": ["./studio/**/*"],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

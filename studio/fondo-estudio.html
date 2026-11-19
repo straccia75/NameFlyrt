@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NameFlyrt · Estudio de fondo</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Frank+Ruhl+Libre:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #05040d; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  body.recording, body.recording * { cursor: none !important; }
+  #panel {
+    position: fixed; top: 12px; right: 12px; width: 330px; max-height: calc(100vh - 24px);
+    overflow-y: auto; background: rgba(12, 10, 24, 0.94); color: #e8e3f5;
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    border: 1px solid rgba(201, 164, 92, 0.35); border-radius: 10px; padding: 12px 14px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  #panel.hidden { display: none; }
+  #panel h1 { font-size: 14px; margin: 0 0 4px; color: #c9a45c; }
+  #panel .hint { font-size: 11px; opacity: 0.7; margin-bottom: 8px; }
+  #panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #c9a45c; margin: 16px 0 6px; }
+  details.group > summary { cursor: pointer; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #c9a45c; margin: 12px 0 4px; }
+  .row { margin: 6px 0; }
+  .row label { display: flex; justify-content: space-between; gap: 8px; }
+  .row input[type=range] { width: 100%; accent-color: #c9a45c; }
+  .row input[type=color] { width: 44px; height: 22px; border: none; background: none; padding: 0; }
+  .row.inline { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .row input[type=text], .row select, .row textarea {
+    width: 100%; box-sizing: border-box; background: #0b0a16; color: #e8e3f5;
+    border: 1px solid rgba(201,164,92,0.35); border-radius: 6px; padding: 4px 6px; font: inherit;
+  }
+  .row.inline select { width: auto; }
+  .row textarea { height: 70px; font-size: 12px; resize: vertical; }
+  .val { opacity: 0.75; font-variant-numeric: tabular-nums; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  button {
+    background: rgba(201,164,92,0.15); color: #f2e6c9; border: 1px solid rgba(201,164,92,0.45);
+    border-radius: 6px; padding: 5px 9px; font: inherit; cursor: pointer;
+  }
+  button:hover { background: rgba(201,164,92,0.3); }
+  button.icon { padding: 2px 7px; min-width: 26px; }
+  button.danger:hover { background: rgba(220,60,90,0.35); border-color: #e05a7a; }
+  #clock { font-variant-numeric: tabular-nums; color: #f2e6c9; }
+  #io { width: 100%; box-sizing: border-box; height: 90px; margin-top: 6px; background: #0b0a16; color: #e8e3f5;
+    border: 1px solid rgba(201,164,92,0.35); border-radius: 6px; font: 11px monospace; }
+  .add { display: flex; gap: 6px; }
+  .add select { flex: 1; background: #0b0a16; color: #e8e3f5; border: 1px solid rgba(201,164,92,0.35); border-radius: 6px; font: inherit; padding: 4px; }
+  .el { border: 1px solid rgba(201,164,92,0.25); border-radius: 8px; margin: 8px 0; background: rgba(255,255,255,0.02); }
+  .el.off { opacity: 0.55; }
+  .el-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px; }
+  .el-head .name { flex: 1; min-width: 0; background: transparent; border: 0; color: #f2e6c9; font: 600 13px system-ui, sans-serif; padding: 2px; }
+  .el-head .name:focus { outline: 1px solid rgba(201,164,92,0.5); border-radius: 4px; }
+  .el-head .type { font-size: 10px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; }
+  .el-body { padding: 0 10px 8px; border-top: 1px dashed rgba(201,164,92,0.2); }
+  .el.collapsed .el-body { display: none; }
+  .empty { font-size: 12px; opacity: 0.6; padding: 6px 0; }
+  .warn { color: #ff9aa9; font-size: 11px; min-height: 1em; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="panel">
+  <h1>Estudio de fondo · NameFlyrt</h1>
+  <div class="hint">H: ocultar panel · F: pantalla completa · Espacio: pausa · R: reiniciar</div>
+  <div class="row inline"><span>Loop</span><span id="clock">0.0 / 30.0 s</span></div>
+  <div class="buttons">
+    <button id="bPause">Pausar</button>
+    <button id="bReset">Reiniciar</button>
+    <button id="bHide">Ocultar panel</button>
+    <button id="bFull">Pantalla completa</button>
+  </div>
+
+  <h2>Elementos de la escena</h2>
+  <div class="add">
+    <select id="addType"></select>
+    <button id="bAdd">+ Añadir</button>
+  </div>
+  <div id="elements"></div>
+  <div class="warn" id="warn"></div>
+
+  <div id="controls"></div>
+
+  <h2>Ajustes</h2>
+  <div class="buttons">
+    <button id="bDefaults">Valores por defecto</button>
+    <button id="bExport">Exportar</button>
+    <button id="bImport">Importar</button>
+  </div>
+  <textarea id="io" placeholder="Los ajustes exportados aparecen aquí. Para importar, pega aquí y pulsa Importar."></textarea>
+</div>
+
+<script>
+(() => {
+  // ════════════════════════════════════════════════════════════════
+  // 1. Capas base (siempre presentes): fondo, brumas, estrellas, viñeta
+  // ════════════════════════════════════════════════════════════════
+  const SCHEMA = [
+    { group: 'General' },
+    { key: 'speed', label: 'Velocidad global', min: 0.1, max: 3, step: 0.05, def: 1 },
+    { key: 'period', label: 'Duración del loop (s)', min: 5, max: 120, step: 1, def: 30 },
+    { key: 'bg', label: 'Color de fondo', type: 'color', def: '#05040d' },
+
+    { group: 'Brumas de color' },
+    { key: 'glowIntensity', label: 'Intensidad', min: 0, max: 1.5, step: 0.01, def: 0.55 },
+    { key: 'glowSize', label: 'Tamaño', min: 0.3, max: 2, step: 0.01, def: 1 },
+    { key: 'orbit', label: 'Recorrido', min: 0, max: 3, step: 0.05, def: 1 },
+    { key: 'breath', label: 'Respiración', min: 0, max: 1, step: 0.01, def: 0.3 },
+    { key: 'c1', label: 'Color 1 (violeta)', type: 'color', def: '#4628a0' },
+    { key: 'c2', label: 'Color 2 (dorado)', type: 'color', def: '#a0783a' },
+    { key: 'c3', label: 'Color 3 (azul)', type: 'color', def: '#1c2a78' },
+    { key: 'c4', label: 'Color 4 (magenta)', type: 'color', def: '#5a1e5a' },
+
+    { group: 'Estrellas' },
+    { key: 'starCount', label: 'Cantidad', min: 0, max: 2000, step: 50, def: 700, rebuild: true },
+    { key: 'starBright', label: 'Brillo', min: 0, max: 2, step: 0.01, def: 1 },
+    { key: 'starSize', label: 'Tamaño', min: 0.3, max: 3, step: 0.05, def: 1 },
+    { key: 'twinkleDepth', label: 'Profundidad del titileo', min: 0, max: 1, step: 0.01, def: 0.45 },
+    { key: 'twinkleSpeed', label: 'Velocidad del titileo', min: 1, max: 8, step: 1, def: 2 },
+    { key: 'starSway', label: 'Balanceo (px)', min: 0, max: 80, step: 1, def: 0 },
+
+    { group: 'Acabado' },
+    { key: 'vignette', label: 'Viñeteado', min: 0, max: 1, step: 0.01, def: 0.6 },
+  ];
+
+  // ════════════════════════════════════════════════════════════════
+  // 2. Tipos de elementos que se pueden añadir / quitar
+  //    Todas las animaciones usan frecuencias enteras del loop → cierra perfecto.
+  // ════════════════════════════════════════════════════════════════
+  const POS = [
+    { key: 'x', label: 'Posición X', min: 0, max: 1, step: 0.005, def: 0.5 },
+    { key: 'y', label: 'Posición Y', min: 0, max: 1, step: 0.005, def: 0.5 },
+  ];
+  const FONTS = [['serif', 'Serif cursiva'], ['serifr', 'Serif recta'], ['hebrew', 'Hebrea / antigua'], ['sans', 'Sans']];
+  const BLENDS = [['source-over', 'Normal'], ['screen', 'Trama (funde el negro)'], ['lighter', 'Luz (aditivo)'], ['lighten', 'Aclarar']];
+
+  const TYPES = {
+    text: {
+      label: 'Texto / letra',
+      fields: [
+        { key: 'text', label: 'Texto', type: 'text', def: 'NameFlyrt' },
+        { key: 'font', label: 'Fuente', type: 'select', options: FONTS, def: 'serif' },
+        { key: 'size', label: 'Tamaño (% del alto)', min: 1, max: 120, step: 0.5, def: 10 },
+        ...POS,
+        { key: 'color', label: 'Color', type: 'color', def: '#c9a45c' },
+        { key: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.005, def: 0.5 },
+        { key: 'glow', label: 'Resplandor', min: 0, max: 80, step: 1, def: 0 },
+        { key: 'breath', label: 'Respiración', min: 0, max: 1, step: 0.01, def: 0.15 },
+        { key: 'float', label: 'Flotar (% del alto)', min: 0, max: 6, step: 0.1, def: 0 },
+        { key: 'spin', label: 'Giros por loop', min: -3, max: 3, step: 1, def: 0 },
+        { key: 'blend', label: 'Fusión', type: 'select', options: BLENDS, def: 'source-over' },
+      ],
+    },
+    ticker: {
+      label: 'Desfile de texto',
+      fields: [
+        { key: 'items', label: 'Frases (una por línea)', type: 'textarea', def: 'Sofía · Sabiduría\nGabriel · Fuerza de Dios' },
+        { key: 'sep', label: 'Separador', type: 'text', def: '✦' },
+        { key: 'font', label: 'Fuente', type: 'select', options: FONTS, def: 'serif' },
+        { key: 'size', label: 'Tamaño (% del alto)', min: 0.5, max: 15, step: 0.1, def: 2.6 },
+        { key: 'y', label: 'Altura (0 arriba, 1 abajo)', min: 0, max: 1, step: 0.005, def: 0.1 },
+        { key: 'angle', label: 'Inclinación (°)', min: -30, max: 30, step: 0.5, def: 0 },
+        { key: 'color', label: 'Color', type: 'color', def: '#c9a45c' },
+        { key: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.005, def: 0.12 },
+        { key: 'loops', label: 'Vueltas por loop (0 = quieto)', min: 0, max: 6, step: 1, def: 1 },
+        { key: 'reverse', label: 'Dirección inversa', type: 'check', def: false },
+      ],
+    },
+    image: {
+      label: 'Imagen / logo',
+      fields: [
+        { key: 'src', label: 'Ruta o URL de la imagen', type: 'image', def: '/logo.jpg' },
+        { key: 'size', label: 'Tamaño (% del alto)', min: 2, max: 150, step: 0.5, def: 45 },
+        ...POS,
+        { key: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.005, def: 1 },
+        { key: 'mask', label: 'Máscara', type: 'select', options: [['none', 'Ninguna'], ['soft', 'Círculo difuminado'], ['circle', 'Círculo'], ['round', 'Esquinas redondeadas']], def: 'soft' },
+        { key: 'blend', label: 'Fusión', type: 'select', options: BLENDS, def: 'screen' },
+        { key: 'glow', label: 'Resplandor', min: 0, max: 80, step: 1, def: 0 },
+        { key: 'breath', label: 'Respiración', min: 0, max: 1, step: 0.01, def: 0 },
+        { key: 'float', label: 'Flotar (% del alto)', min: 0, max: 6, step: 0.1, def: 1 },
+        { key: 'spin', label: 'Giros por loop', min: -3, max: 3, step: 1, def: 0 },
+      ],
+    },
+    glow: {
+      label: 'Bruma de color',
+      fields: [
+        ...POS,
+        { key: 'size', label: 'Tamaño', min: 0.05, max: 2, step: 0.01, def: 0.5 },
+        { key: 'color', label: 'Color', type: 'color', def: '#e2268c' },
+        { key: 'intensity', label: 'Intensidad', min: 0, max: 1.5, step: 0.01, def: 0.4 },
+        { key: 'orbit', label: 'Recorrido', min: 0, max: 0.4, step: 0.005, def: 0.06 },
+        { key: 'breath', label: 'Respiración', min: 0, max: 1, step: 0.01, def: 0.3 },
+      ],
+    },
+    rings: {
+      label: 'Anillos',
+      fields: [
+        ...POS,
+        { key: 'count', label: 'Cantidad', min: 1, max: 8, step: 1, def: 3 },
+        { key: 'size', label: 'Radio máximo (% del alto)', min: 5, max: 150, step: 1, def: 45 },
+        { key: 'width', label: 'Grosor (px)', min: 0.5, max: 8, step: 0.5, def: 1 },
+        { key: 'color', label: 'Color', type: 'color', def: '#c9a45c' },
+        { key: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.005, def: 0.2 },
+        { key: 'dash', label: 'Discontinuos', type: 'check', def: true },
+        { key: 'spin', label: 'Giros por loop', min: -3, max: 3, step: 1, def: 1 },
+        { key: 'pulse', label: 'Pulso', min: 0, max: 0.5, step: 0.01, def: 0.08 },
+      ],
+    },
+    particles: {
+      label: 'Chispas que suben',
+      fields: [
+        { key: 'count', label: 'Cantidad', min: 5, max: 600, step: 5, def: 80 },
+        { key: 'color', label: 'Color', type: 'color', def: '#ffd68c' },
+        { key: 'color2', label: 'Color 2', type: 'color', def: '#ff5aa8' },
+        { key: 'size', label: 'Tamaño', min: 0.3, max: 6, step: 0.1, def: 1.6 },
+        { key: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.005, def: 0.7 },
+        { key: 'loops', label: 'Subidas por loop (0 = quietas)', min: 0, max: 6, step: 1, def: 1 },
+        { key: 'drift', label: 'Vaivén lateral', min: 0, max: 5, step: 0.1, def: 1 },
+        { key: 'sparkle', label: 'Destellos en cruz', type: 'check', def: true },
+      ],
+    },
+  };
+
+  const NAMES_DEFAULT = [
+    'María · Amada', 'Sofía · Sabiduría', 'Gabriel · Fuerza de Dios', 'Daniel · Dios es mi juez',
+    'Elena · Antorcha', 'Mateo · Don de Dios', 'Isabel · Promesa de Dios', 'Valentina · Valiente',
+    'Andrés · Varonil', 'Lucía · Luz',
+  ].join('\n');
+
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  function makeElement(type, overrides = {}) {
+    const el = { id: uid(), type, on: true, name: TYPES[type].label };
+    for (const f of TYPES[type].fields) el[f.key] = f.def;
+    return Object.assign(el, overrides);
+  }
+  function defaultElements() {
+    return [
+      makeElement('text', { name: 'Letra ש', text: 'ש', font: 'hebrew', size: 55, opacity: 0.06, breath: 0.15 }),
+      makeElement('ticker', { name: 'Nombres desfilando', items: NAMES_DEFAULT }),
+    ];
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 3. Estado + guardado (localStorage, con migración de la versión anterior)
+  // ════════════════════════════════════════════════════════════════
+  const STORE_KEY = 'nf-fondo-estudio-v2';
+  const OLD_KEY = 'nf-fondo-estudio';
+  const baseDefaults = Object.fromEntries(SCHEMA.filter((s) => s.key).map((s) => [s.key, s.def]));
+  const freshState = () => ({ ...baseDefaults, elements: defaultElements() });
+
+  function normalizeState(raw) {
+    const st = { ...baseDefaults, ...raw };
+    if (!Array.isArray(st.elements)) st.elements = defaultElements();
+    st.elements = st.elements
+      .filter((e) => e && TYPES[e.type])
+      .map((e) => ({ ...makeElement(e.type), ...e, id: e.id || uid() }));
+    return st;
+  }
+  function migrateV1(old) {
+    const st = { ...baseDefaults };
+    for (const k of Object.keys(baseDefaults)) if (k in old) st[k] = old[k];
+    st.elements = [
+      makeElement('text', {
+        name: 'Letra ש', text: 'ש', font: 'hebrew', on: old.hebOn ?? true,
+        size: (old.hebSize ?? 0.55) * 100, opacity: old.hebOpacity ?? 0.06, color: old.hebColor ?? '#c9a45c', breath: 0.15,
+      }),
+      makeElement('ticker', {
+        name: 'Nombres desfilando', items: NAMES_DEFAULT, on: old.tickerOn ?? true,
+        opacity: old.tickerOpacity ?? 0.12, size: ((old.tickerSize ?? 28) / 1080) * 100, y: old.tickerY ?? 0.1,
+        loops: old.tickerLoops ?? 1, reverse: !!old.tickerReverse, color: old.tickerColor ?? '#c9a45c',
+      }),
+    ];
+    return st;
+  }
+
+  let S = freshState();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved) S = normalizeState(saved);
+    else {
+      const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
+      if (old) S = migrateV1(old);
+    }
+  } catch (e) { /* almacenamiento no disponible */ }
+
+  const warn = document.getElementById('warn');
+  let saveTimer = 0;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); warn.textContent = ''; }
+      catch (e) { warn.textContent = 'No se pudo guardar (¿imagen demasiado grande?). Usa Exportar para no perder la escena.'; }
+    }, 150);
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 4. Panel
+  // ════════════════════════════════════════════════════════════════
+  const fmt = (v, step) => (step >= 1 ? String(Math.round(v)) : Number(v).toFixed(step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3));
+
+  // Crea un control para el campo `f` que lee/escribe obj[f.key]
+  function fieldRow(f, obj, onChange) {
+    const row = document.createElement('div');
+    const t = f.type || 'range';
+    if (t === 'color' || t === 'check') {
+      row.className = 'row inline';
+      const span = document.createElement('span'); span.textContent = f.label;
+      const input = document.createElement('input');
+      input.type = t === 'color' ? 'color' : 'checkbox';
+      if (t === 'color') input.value = obj[f.key]; else input.checked = !!obj[f.key];
+      input.addEventListener('input', () => { obj[f.key] = t === 'color' ? input.value : input.checked; onChange(f); });
+      row.append(span, input);
+    } else if (t === 'select') {
+      row.className = 'row inline';
+      const span = document.createElement('span'); span.textContent = f.label;
+      const sel = document.createElement('select');
+      for (const [v, l] of f.options) { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); }
+      sel.value = obj[f.key];
+      sel.addEventListener('change', () => { obj[f.key] = sel.value; onChange(f); });
+      row.append(span, sel);
+    } else if (t === 'text' || t === 'textarea' || t === 'image') {
+      row.className = 'row';
+      const label = document.createElement('label'); label.textContent = f.label;
+      const input = document.createElement(t === 'textarea' ? 'textarea' : 'input');
+      if (t !== 'textarea') input.type = 'text';
+      input.value = t === 'image' && String(obj[f.key]).startsWith('data:') ? '(imagen subida)' : obj[f.key];
+      input.addEventListener('input', () => { obj[f.key] = input.value; onChange(f); });
+      row.append(label, input);
+      if (t === 'image') {
+        const bar = document.createElement('div'); bar.className = 'buttons';
+        const pick = document.createElement('button'); pick.textContent = 'Subir imagen…';
+        const logo = document.createElement('button'); logo.textContent = 'Usar logo';
+        const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        pick.onclick = () => file.click();
+        logo.onclick = () => { obj[f.key] = '/logo.jpg'; input.value = '/logo.jpg'; onChange(f); };
+        file.onchange = async () => {
+          const fl = file.files && file.files[0]; if (!fl) return;
+          obj[f.key] = await shrinkImage(fl, 1400);
+          input.value = '(imagen subida)';
+          onChange(f);
+        };
+        bar.append(pick, logo, file);
+        row.appendChild(bar);
+      }
+    } else {
+      row.className = 'row';
+      const label = document.createElement('label');
+      const name = document.createElement('span'); name.textContent = f.label;
+      const val = document.createElement('span'); val.className = 'val'; val.textContent = fmt(obj[f.key], f.step);
+      label.append(name, val);
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = f.min; input.max = f.max; input.step = f.step; input.value = obj[f.key];
+      input.addEventListener('input', () => { obj[f.key] = parseFloat(input.value); val.textContent = fmt(obj[f.key], f.step); onChange(f); });
+      row.append(label, input);
+    }
+    return row;
+  }
+
+  // Reduce imágenes subidas para que quepan en el guardado del navegador
+  function shrinkImage(file, max) {
+    return new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const png = /png|webp|gif|svg/.test(file.type);
+          resolve(c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.9));
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+
+  const controls = document.getElementById('controls');
+  function buildBasePanel() {
+    controls.innerHTML = '';
+    let box = controls;
+    for (const s of SCHEMA) {
+      if (s.group) {
+        const d = document.createElement('details'); d.className = 'group';
+        const sm = document.createElement('summary'); sm.textContent = s.group;
+        d.appendChild(sm); controls.appendChild(d); box = d; continue;
+      }
+      box.appendChild(fieldRow(s, S, (f) => { save(); if (f.rebuild) buildStars(); }));
+    }
+  }
+
+  const list = document.getElementById('elements');
+  const collapsed = new Set();
+  function buildElementsPanel() {
+    list.innerHTML = '';
+    if (!S.elements.length) {
+      const p = document.createElement('div'); p.className = 'empty';
+      p.textContent = 'La escena no tiene elementos. Añade uno arriba.';
+      list.appendChild(p);
+    }
+    S.elements.forEach((el, i) => {
+      const card = document.createElement('div');
+      card.className = 'el' + (el.on ? '' : ' off') + (collapsed.has(el.id) ? ' collapsed' : '');
+
+      const head = document.createElement('div'); head.className = 'el-head';
+      const fold = document.createElement('button'); fold.className = 'icon'; fold.title = 'Mostrar/ocultar ajustes';
+      fold.textContent = collapsed.has(el.id) ? '▸' : '▾';
+      fold.onclick = () => { collapsed.has(el.id) ? collapsed.delete(el.id) : collapsed.add(el.id); buildElementsPanel(); };
+      const vis = document.createElement('input'); vis.type = 'checkbox'; vis.checked = el.on; vis.title = 'Visible';
+      vis.onchange = () => { el.on = vis.checked; card.classList.toggle('off', !el.on); save(); };
+      const name = document.createElement('input'); name.className = 'name'; name.value = el.name; name.title = 'Nombre (solo para ti)';
+      name.oninput = () => { el.name = name.value; save(); };
+      const mk = (txt, title, fn, cls = 'icon') => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.title = title; b.onclick = fn; return b; };
+      const up = mk('▲', 'Subir (se dibuja antes, queda detrás)', () => move(i, -1));
+      const down = mk('▼', 'Bajar (se dibuja después, queda delante)', () => move(i, 1));
+      const dup = mk('⧉', 'Duplicar', () => { S.elements.splice(i + 1, 0, { ...el, id: uid(), name: el.name + ' (copia)' }); save(); buildElementsPanel(); });
+      const del = mk('✕', 'Quitar de la escena', () => {
+        if (!confirm(`¿Quitar "${el.name}" de la escena?`)) return;
+        S.elements.splice(i, 1); save(); buildElementsPanel();
+      }, 'icon danger');
+      up.disabled = i === 0; down.disabled = i === S.elements.length - 1;
+      head.append(fold, vis, name, up, down, dup, del);
+
+      const body = document.createElement('div'); body.className = 'el-body';
+      const type = document.createElement('div'); type.className = 'type'; type.textContent = TYPES[el.type].label;
+      body.appendChild(type);
+      for (const f of TYPES[el.type].fields) body.appendChild(fieldRow(f, el, () => save()));
+
+      card.append(head, body);
+      list.appendChild(card);
+    });
+  }
+  function move(i, d) {
+    const j = i + d; if (j < 0 || j >= S.elements.length) return;
+    [S.elements[i], S.elements[j]] = [S.elements[j], S.elements[i]];
+    save(); buildElementsPanel();
+  }
+
+  const addType = document.getElementById('addType');
+  for (const [k, t] of Object.entries(TYPES)) { const o = document.createElement('option'); o.value = k; o.textContent = t.label; addType.appendChild(o); }
+  document.getElementById('bAdd').onclick = () => {
+    const el = makeElement(addType.value);
+    if (el.type === 'ticker') el.items = NAMES_DEFAULT;
+    S.elements.push(el); save(); buildElementsPanel();
+    list.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+
+  // ════════════════════════════════════════════════════════════════
+  // 5. Lienzo y dibujo
+  // ════════════════════════════════════════════════════════════════
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = window.devicePixelRatio || 1;
+    W = canvas.width = Math.round(window.innerWidth * DPR);
+    H = canvas.height = Math.round(window.innerHeight * DPR);
+  }
+  window.addEventListener('resize', resize);
+
+  const GLOWS = [
+    { cx: 0.30, cy: 0.40, r: 0.62, rx: 0.08, ry: 0.06, k: 1, ph: 0.0, color: 'c1' },
+    { cx: 0.72, cy: 0.60, r: 0.56, rx: 0.07, ry: 0.08, k: 1, ph: 1.7, color: 'c2' },
+    { cx: 0.55, cy: 0.25, r: 0.45, rx: 0.10, ry: 0.05, k: 2, ph: 3.1, color: 'c3' },
+    { cx: 0.20, cy: 0.80, r: 0.42, rx: 0.06, ry: 0.07, k: 1, ph: 4.4, color: 'c4' },
+  ];
+
+  function rand(seed) { seed = seed % 2147483647 || 1; return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  function hashSeed(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h) || 1; }
+
+  let stars = [];
+  function buildStars() {
+    const r = rand(12345);
+    stars = [];
+    for (let i = 0; i < S.starCount; i++) {
+      stars.push({ x: r(), y: r(), b: Math.pow(r(), 1.6) * 0.8 + 0.08, s: r() < 0.12 ? 1.6 + r() : 0.6 + r() * 0.6, ph: r() * Math.PI * 2, kr: r() });
+    }
+  }
+
+  const rgbCache = new Map();
+  function hexToRgb(hex) {
+    let v = rgbCache.get(hex);
+    if (!v) { const n = parseInt(String(hex).slice(1), 16) || 0; v = [(n >> 16) & 255, (n >> 8) & 255, n & 255]; rgbCache.set(hex, v); }
+    return v;
+  }
+  const rgba = (hex, a) => { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`; };
+
+  function fontFor(kind, px) {
+    switch (kind) {
+      case 'serifr': return `600 ${px}px "Cormorant Garamond", Georgia, serif`;
+      case 'hebrew': return `700 ${px}px "Frank Ruhl Libre", "Times New Roman", serif`;
+      case 'sans': return `600 ${px}px system-ui, "Segoe UI", sans-serif`;
+      default: return `italic 500 ${px}px "Cormorant Garamond", Georgia, serif`;
+    }
+  }
+
+  // Imágenes: carga + versión enmascarada en caché
+  const imgCache = new Map();
+  function getImage(src, mask) {
+    const key = mask + '|' + src;
+    let entry = imgCache.get(key);
+    if (entry) return entry.ready ? entry.canvas : null;
+    entry = { ready: false, canvas: null };
+    imgCache.set(key, entry);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'destination-in';
+      const w = c.width, h = c.height, m = Math.min(w, h) / 2;
+      if (mask === 'soft') {
+        const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, m);
+        grad.addColorStop(0, '#000'); grad.addColorStop(0.78, '#000'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      } else if (mask === 'circle') {
+        g.beginPath(); g.arc(w / 2, h / 2, m, 0, Math.PI * 2); g.fill();
+      } else if (mask === 'round') {
+        g.beginPath(); g.roundRect(0, 0, w, h, Math.min(w, h) * 0.18); g.fill();
+      }
+      entry.canvas = c; entry.ready = true;
+    };
+    img.onerror = () => { warn.textContent = 'No se pudo cargar una imagen: revisa la ruta o URL.'; };
+    img.src = src;
+    return null;
+  }
+
+  const particleCache = new Map();
+  function getParticles(el) {
+    const key = el.id + '|' + el.count;
+    let p = particleCache.get(key);
+    if (!p) {
+      const r = rand(hashSeed(el.id));
+      p = Array.from({ length: el.count }, () => ({ x: r(), y: r(), s: 0.5 + r() * 1.2, ph: r() * Math.PI * 2, k: 1 + Math.floor(r() * 3), c2: r() < 0.4, sp: 1 + Math.floor(r() * 2) }));
+      particleCache.set(key, p);
+    }
+    return p;
+  }
+
+  function drawElement(el, phase, prog) {
+    ctx.save();
+    switch (el.type) {
+      case 'text': {
+        if (!el.text) break;
+        const breath = 1 - el.breath * (0.5 + 0.5 * Math.sin(phase));
+        ctx.globalCompositeOperation = el.blend;
+        ctx.globalAlpha = Math.max(0, Math.min(1, el.opacity * breath));
+        ctx.translate(el.x * W, el.y * H + (el.float / 100) * H * Math.sin(phase));
+        if (el.spin) ctx.rotate(el.spin * phase);
+        ctx.font = fontFor(el.font, Math.round((el.size / 100) * H));
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = el.color;
+        if (el.glow) { ctx.shadowColor = el.color; ctx.shadowBlur = el.glow * DPR; }
+        ctx.fillText(el.text, 0, 0);
+        break;
+      }
+      case 'ticker': {
+        const items = String(el.items).split('\n').map((s) => s.trim()).filter(Boolean);
+        if (!items.length) break;
+        const sep = el.sep ? `  ${el.sep}  ` : '    ';
+        const txt = items.join(sep) + sep;
+        ctx.font = fontFor(el.font, Math.max(4, Math.round((el.size / 100) * H)));
+        ctx.fillStyle = rgba(el.color, el.opacity);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        const tw = ctx.measureText(txt).width;
+        if (tw <= 0) break;
+        let p = prog * el.loops; p -= Math.floor(p);
+        ctx.translate(W / 2, el.y * H);
+        ctx.rotate((el.angle * Math.PI) / 180);
+        const span = Math.hypot(W, H);
+        const x0 = (el.reverse ? -tw + p * tw : -p * tw) - Math.ceil(span / tw) * tw;
+        for (let x = x0; x < span; x += tw) ctx.fillText(txt, x, 0);
+        break;
+      }
+      case 'image': {
+        if (!el.src) break;
+        const img = getImage(el.src, el.mask);
+        if (!img) break;
+        const h = (el.size / 100) * H, w = h * (img.width / img.height);
+        const breath = 1 - el.breath * (0.5 + 0.5 * Math.sin(phase));
+        ctx.globalCompositeOperation = el.blend;
+        ctx.globalAlpha = Math.max(0, Math.min(1, el.opacity * breath));
+        ctx.translate(el.x * W, el.y * H + (el.float / 100) * H * Math.sin(phase));
+        if (el.spin) ctx.rotate(el.spin * phase);
+        if (el.glow) { ctx.shadowColor = 'rgba(246,197,107,0.8)'; ctx.shadowBlur = el.glow * DPR; }
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        break;
+      }
+      case 'glow': {
+        const x = (el.x + el.orbit * Math.cos(phase)) * W;
+        const y = (el.y + el.orbit * Math.sin(phase)) * H;
+        const rad = el.size * Math.max(W, H) * 0.5;
+        const a = el.intensity * (1 - el.breath * (0.5 + 0.5 * Math.sin(phase)));
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, rad);
+        grad.addColorStop(0, rgba(el.color, a)); grad.addColorStop(0.5, rgba(el.color, a * 0.35)); grad.addColorStop(1, rgba(el.color, 0));
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+        break;
+      }
+      case 'rings': {
+        const cx = el.x * W, cy = el.y * H, maxR = (el.size / 100) * H;
+        ctx.strokeStyle = rgba(el.color, el.opacity);
+        ctx.lineWidth = el.width * DPR;
+        for (let i = 0; i < el.count; i++) {
+          const f = (i + 1) / el.count;
+          const r = maxR * f * (1 + el.pulse * Math.sin(phase + i));
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(el.spin * phase * (i % 2 ? -1 : 1));
+          ctx.setLineDash(el.dash && i % 2 ? [8 * DPR, 12 * DPR] : []);
+          ctx.beginPath(); ctx.arc(0, 0, Math.max(1, r), 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+        break;
+      }
+      case 'particles': {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const pt of getParticles(el)) {
+          let y = pt.y - prog * el.loops * pt.sp; y -= Math.floor(y);
+          const x = (pt.x + 0.01 * el.drift * Math.sin(pt.k * phase + pt.ph)) * W;
+          const tw = 0.55 + 0.45 * Math.sin(pt.k * 2 * phase + pt.ph);
+          const edge = Math.min(1, y * 8, (1 - y) * 8); // aparecen y desaparecen suavemente
+          const a = el.opacity * tw * edge;
+          if (a <= 0.01) continue;
+          const col = pt.c2 ? el.color2 : el.color;
+          const rad = el.size * pt.s * DPR;
+          ctx.fillStyle = rgba(col, a);
+          ctx.beginPath(); ctx.arc(x, y * H, rad, 0, Math.PI * 2); ctx.fill();
+          if (el.sparkle && pt.s > 1.3) {
+            const len = rad * 5 * tw;
+            ctx.strokeStyle = rgba(col, a * 0.5); ctx.lineWidth = Math.max(1, DPR * 0.8);
+            ctx.beginPath(); ctx.moveTo(x - len, y * H); ctx.lineTo(x + len, y * H); ctx.moveTo(x, y * H - len); ctx.lineTo(x, y * H + len); ctx.stroke();
+          }
+        }
+        break;
+      }
+    }
+    ctx.restore();
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 6. Bucle principal
+  // ════════════════════════════════════════════════════════════════
+  let tEff = 0, last = performance.now(), paused = false;
+  const clock = document.getElementById('clock');
+
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!paused) tEff += dt * S.speed;
+    const P = S.period;
+    const tLoop = ((tEff % P) + P) % P;
+    const prog = tLoop / P;
+    const phase = prog * Math.PI * 2;
+    clock.textContent = tLoop.toFixed(1) + ' / ' + P.toFixed(1) + ' s';
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = S.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Brumas base
+    ctx.globalCompositeOperation = 'lighter';
+    const M = Math.max(W, H);
+    for (const g of GLOWS) {
+      const x = (g.cx + g.rx * S.orbit * Math.cos(g.k * phase + g.ph)) * W;
+      const y = (g.cy + g.ry * S.orbit * Math.sin(g.k * phase + g.ph)) * H;
+      const rad = g.r * S.glowSize * M * 0.5;
+      const a = Math.min(1, S.glowIntensity * (1 - S.breath * (0.5 + 0.5 * Math.sin(phase + g.ph))));
+      if (a <= 0) continue;
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      grad.addColorStop(0, rgba(S[g.color], a)); grad.addColorStop(0.5, rgba(S[g.color], a * 0.35)); grad.addColorStop(1, rgba(S[g.color], 0));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Estrellas
+    const swayX = S.starSway * DPR * Math.cos(phase);
+    const swayY = S.starSway * DPR * Math.sin(phase);
+    ctx.fillStyle = '#e6dcff';
+    for (const st of stars) {
+      const k = 1 + Math.floor(st.kr * S.twinkleSpeed);
+      const tw = 1 - S.twinkleDepth * (0.5 + 0.5 * Math.sin(k * phase + st.ph));
+      const alpha = Math.min(1, st.b * tw * S.starBright);
+      if (alpha <= 0.01) continue;
+      let x = (st.x * W + swayX) % W; if (x < 0) x += W;
+      let y = (st.y * H + swayY) % H; if (y < 0) y += H;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(x, y, st.s * S.starSize * DPR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Elementos (en orden: el primero queda detrás)
+    for (const el of S.elements) if (el.on) drawElement(el, phase, prog);
+
+    // Viñeteado
+    if (S.vignette > 0) {
+      const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(0,0,0,${S.vignette})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // ════════════════════════════════════════════════════════════════
+  // 7. Botones y teclado
+  // ════════════════════════════════════════════════════════════════
+  const panel = document.getElementById('panel');
+  const bPause = document.getElementById('bPause');
+  function togglePause() { paused = !paused; bPause.textContent = paused ? 'Reanudar' : 'Pausar'; }
+  function reset() { tEff = 0; }
+  function togglePanel() {
+    panel.classList.toggle('hidden');
+    document.body.classList.toggle('recording', panel.classList.contains('hidden'));
+  }
+  function toggleFull() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  }
+  function rebuildAll() { buildBasePanel(); buildElementsPanel(); buildStars(); particleCache.clear(); }
+
+  bPause.onclick = togglePause;
+  document.getElementById('bReset').onclick = reset;
+  document.getElementById('bHide').onclick = togglePanel;
+  document.getElementById('bFull').onclick = toggleFull;
+  document.getElementById('bDefaults').onclick = () => {
+    if (!confirm('¿Volver a la escena por defecto? Se perderán tus elementos (exporta antes si quieres guardarlos).')) return;
+    S = freshState(); save(); rebuildAll();
+  };
+  const io = document.getElementById('io');
+  document.getElementById('bExport').onclick = () => { io.value = JSON.stringify(S, null, 1); io.select(); };
+  document.getElementById('bImport').onclick = () => {
+    try { S = normalizeState(JSON.parse(io.value)); save(); rebuildAll(); }
+    catch (e) { io.value = 'No se pudo leer: pega el texto exportado tal cual.'; }
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.target.matches && e.target.matches('textarea, select, input[type=text]')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'h') togglePanel();
+    else if (k === 'f') toggleFull();
+    else if (k === ' ') { e.preventDefault(); togglePause(); }
+    else if (k === 'r') reset();
+  });
+
+  resize();
+  rebuildAll();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
