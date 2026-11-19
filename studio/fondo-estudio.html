@@ -143,6 +143,23 @@
     { key: 'y', label: 'Posición Y', min: 0, max: 1, step: 0.005, def: 0.5 },
   ];
   const FONTS = [['serif', 'Serif cursiva'], ['serifr', 'Serif recta'], ['hebrew', 'Hebrea / antigua'], ['sans', 'Sans']];
+  const POSC = [
+    { key: 'x', label: 'Centro X', min: 0, max: 1, step: 0.005, def: 0.5 },
+    { key: 'y', label: 'Centro Y', min: 0, max: 1, step: 0.005, def: 0.5 },
+  ];
+  const LAYOUTS = [
+    ['scatter', 'Dispersas por toda la pantalla'], ['frame', 'Marco (centro libre para ti)'], ['sides', 'Laterales'],
+    ['ring', 'Círculo'], ['spiral', 'Espiral'], ['cluster', 'Nube central'], ['band', 'Franja horizontal'],
+    ['wave', 'Ola'], ['grid', 'Cuadrícula'], ['line', 'En fila'],
+  ];
+  const MOTIONS = [
+    ['still', 'Quietas'], ['float', 'Flotar'], ['drift', 'Desfilar de lado'], ['rise', 'Subir'],
+    ['fall', 'Caer (lluvia)'], ['orbit', 'Orbitar alrededor del centro'], ['breathe', 'Expandirse y contraerse'],
+  ];
+  const LETTER_SETS = [
+    ['hebrew', 'Alfabeto hebreo (22)'], ['hebrewFinals', 'Hebreo + finales (27)'], ['greek', 'Griego'],
+    ['latin', 'Latino A–Z'], ['custom', 'Solo las que elija'],
+  ];
   const BLENDS = [['source-over', 'Normal'], ['screen', 'Trama (funde el negro)'], ['lighter', 'Luz (aditivo)'], ['lighten', 'Aclarar']];
 
   const TYPES = {
@@ -218,6 +235,39 @@
         { key: 'pulse', label: 'Pulso', min: 0, max: 0.5, step: 0.01, def: 0.08 },
       ],
     },
+    swarm: {
+      label: 'Letras automáticas',
+      fields: [
+        { key: 'count', label: 'Cantidad de letras', min: 1, max: 200, step: 1, def: 24 },
+        { key: 'set', label: 'Letras a usar', type: 'select', options: LETTER_SETS, def: 'hebrew' },
+        { key: '_pick', label: 'Elegir letras (clic para incluir / quitar)', type: 'letters', ui: true, mode: 'toggle', target: 'custom' },
+        { key: 'custom', label: 'Letras elegidas (también puedes escribirlas)', type: 'text', def: 'שאמ' },
+        { key: 'seed', label: 'Distribución', type: 'seed', def: 7 },
+        { key: 'layout', label: 'Posición automática', type: 'select', options: LAYOUTS, def: 'scatter' },
+        { key: 'spread', label: 'Amplitud de la zona', min: 0.05, max: 1.5, step: 0.01, def: 1 },
+        ...POSC,
+        { key: 'motion', label: 'Comportamiento', type: 'select', options: MOTIONS, def: 'float' },
+        { key: 'amount', label: 'Intensidad del movimiento', min: 0, max: 15, step: 0.1, def: 2 },
+        { key: 'loops', label: 'Vueltas por loop', min: 1, max: 6, step: 1, def: 1 },
+        { key: 'reverse', label: 'Dirección inversa', type: 'check', def: false },
+        { key: 'twinkle', label: 'Aparecer / desaparecer', min: 0, max: 1, step: 0.01, def: 0.4 },
+        { key: 'swaps', label: 'Cambios de letra por loop', min: 0, max: 8, step: 1, def: 0 },
+        { key: 'spin', label: 'Giros por loop', min: 0, max: 3, step: 1, def: 0 },
+        { key: 'tilt', label: 'Inclinación aleatoria (°)', min: 0, max: 45, step: 1, def: 8 },
+        { key: 'pulse', label: 'Latido', min: 0, max: 0.5, step: 0.01, def: 0 },
+        { key: 'depth', label: 'Profundidad (grandes delante y más rápidas)', min: 0, max: 1, step: 0.01, def: 0.5 },
+        { key: 'font', label: 'Fuente', type: 'select', options: FONTS, def: 'hebrew' },
+        { key: 'sizeMin', label: 'Tamaño mínimo (% del alto)', min: 0.5, max: 60, step: 0.5, def: 3 },
+        { key: 'sizeMax', label: 'Tamaño máximo (% del alto)', min: 0.5, max: 80, step: 0.5, def: 9 },
+        { key: 'color', label: 'Color', type: 'color', def: '#c9a45c' },
+        { key: 'color2', label: 'Color 2', type: 'color', def: '#e2268c' },
+        { key: 'colorMix', label: 'Proporción de color 2', min: 0, max: 1, step: 0.01, def: 0.3 },
+        { key: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.005, def: 0.35 },
+        { key: 'opacityVar', label: 'Variación de opacidad', min: 0, max: 1, step: 0.01, def: 0.5 },
+        { key: 'glow', label: 'Resplandor', min: 0, max: 80, step: 1, def: 10 },
+        { key: 'blend', label: 'Fusión', type: 'select', options: BLENDS, def: 'lighter' },
+      ],
+    },
     particles: {
       label: 'Chispas que suben',
       fields: [
@@ -244,6 +294,22 @@
     ['ך', 'Kaf final', 'Forma final de Kaf'], ['ם', 'Mem final', 'Forma final de Mem'], ['ן', 'Nun final', 'Forma final de Nun'],
     ['ף', 'Pe final', 'Forma final de Pe'], ['ץ', 'Tsade final', 'Forma final de Tsade'],
   ];
+
+  // Plantillas: un clic y listo (luego se pueden ajustar a mano)
+  const PRESETS = {
+    constelacion: { name: 'Constelación flotante', layout: 'scatter', motion: 'float', count: 30, amount: 2.5, twinkle: 0.7, sizeMin: 2.5, sizeMax: 8, opacity: 0.4, glow: 16 },
+    lluvia: { name: 'Lluvia de letras', layout: 'scatter', motion: 'fall', count: 45, amount: 0.6, twinkle: 0.2, sizeMin: 2, sizeMax: 7, opacity: 0.3, depth: 0.8, tilt: 0 },
+    marco: { name: 'Marco de letras (centro libre)', layout: 'frame', motion: 'float', count: 40, spread: 0.6, sizeMin: 3, sizeMax: 10, twinkle: 0.5, swaps: 2 },
+    circulo: { name: 'Círculo místico', layout: 'ring', motion: 'orbit', count: 22, spread: 0.85, sizeMin: 5, sizeMax: 5, opacityVar: 0, twinkle: 0.2, tilt: 0, depth: 0, opacity: 0.45, glow: 14 },
+    espiral: { name: 'Espiral', layout: 'spiral', motion: 'orbit', count: 44, sizeMin: 1.5, sizeMax: 9, depth: 0.7, twinkle: 0.3 },
+    nube: { name: 'Nube que cambia', layout: 'cluster', motion: 'breathe', count: 26, spread: 0.8, swaps: 3, twinkle: 0.3, amount: 3, sizeMin: 4, sizeMax: 12 },
+    laterales: { name: 'Columnas laterales', layout: 'sides', motion: 'rise', count: 30, spread: 0.5, sizeMin: 3, sizeMax: 8 },
+    rio: { name: 'Río de letras', layout: 'band', motion: 'drift', count: 40, y: 0.85, spread: 0.5, sizeMin: 2, sizeMax: 6, depth: 0.8 },
+  };
+  const PRESET_LABELS = {
+    constelacion: 'Constelación flotante', lluvia: 'Lluvia de letras', marco: 'Marco de letras (centro libre)',
+    circulo: 'Círculo místico', espiral: 'Espiral', nube: 'Nube que cambia', laterales: 'Columnas laterales', rio: 'Río de letras',
+  };
 
   const NAMES_DEFAULT = [
     'María · Amada', 'Sofía · Sabiduría', 'Gabriel · Fuerza de Dios', 'Daniel · Dios es mi juez',
@@ -328,28 +394,48 @@
     const t = f.type || 'range';
     if (t === 'letters') {
       row.className = 'row';
+      const toggle = f.mode === 'toggle';
+      const tgt = f.target || 'text';
       const label = document.createElement('label'); label.textContent = f.label;
       const grid = document.createElement('div'); grid.className = 'letters';
       for (const [ch, nm, mean] of HEBREW) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.title = `${nm} · ${mean}  (Mayús + clic: añadir al texto)`;
-        if (obj.text === ch) b.className = 'on';
+        const cur = String(obj[tgt] || '');
+        b.title = toggle ? `${nm} · ${mean}` : `${nm} · ${mean}  (Mayús + clic: añadir al texto)`;
+        if (toggle ? cur.includes(ch) : cur === ch) b.className = 'on';
         const big = document.createElement('b'); big.textContent = ch;
         const small = document.createElement('small'); small.textContent = nm;
         b.append(big, small);
         b.onclick = (e) => {
-          obj.text = e.shiftKey ? (obj.text || '') + ch : ch;
-          obj.font = 'hebrew';
-          if (!e.shiftKey && obj.name && /^(Letra |Texto)/.test(obj.name)) obj.name = `Letra ${ch} · ${nm}`;
+          if (toggle) {
+            const now = String(obj[tgt] || '');
+            obj[tgt] = now.includes(ch) ? now.split(ch).join('') : now + ch;
+            obj.set = 'custom';
+          } else {
+            obj.text = e.shiftKey ? (obj.text || '') + ch : ch;
+            obj.font = 'hebrew';
+            if (!e.shiftKey && obj.name && /^(Letra |Texto)/.test(obj.name)) obj.name = `Letra ${ch} · ${nm}`;
+          }
           onChange(f);
           buildElementsPanel();
         };
         grid.appendChild(b);
       }
       const hint = document.createElement('div'); hint.className = 'letters-hint';
-      hint.textContent = 'Clic: usar esa letra · Mayús + clic: añadirla al texto (para formar palabras)';
+      hint.textContent = toggle
+        ? 'Resaltadas = las que se usan. Al elegir, "Letras a usar" pasa a "Solo las que elija".'
+        : 'Clic: usar esa letra · Mayús + clic: añadirla al texto (para formar palabras)';
       row.append(label, grid, hint);
+      if (toggle) {
+        const bar = document.createElement('div'); bar.className = 'buttons';
+        const all = document.createElement('button'); all.textContent = 'Todas';
+        all.onclick = () => { obj[tgt] = HEBREW.slice(0, 22).map((x) => x[0]).join(''); obj.set = 'custom'; onChange(f); buildElementsPanel(); };
+        const none = document.createElement('button'); none.textContent = 'Ninguna';
+        none.onclick = () => { obj[tgt] = ''; obj.set = 'custom'; onChange(f); buildElementsPanel(); };
+        bar.append(all, none);
+        row.appendChild(bar);
+      }
     } else if (t === 'color' || t === 'check') {
       row.className = 'row inline';
       const span = document.createElement('span'); span.textContent = f.label;
@@ -390,6 +476,12 @@
         bar.append(pick, logo, file);
         row.appendChild(bar);
       }
+    } else if (t === 'seed') {
+      row.className = 'row inline';
+      const span = document.createElement('span'); span.textContent = `${f.label} #${obj[f.key]}`;
+      const btn = document.createElement('button'); btn.textContent = '🎲 Barajar posiciones';
+      btn.onclick = () => { obj[f.key] = 1 + Math.floor(Math.random() * 99999); span.textContent = `${f.label} #${obj[f.key]}`; onChange(f); };
+      row.append(span, btn);
     } else {
       row.className = 'row';
       const label = document.createElement('label');
@@ -486,9 +578,18 @@
   }
 
   const addType = document.getElementById('addType');
-  for (const [k, t] of Object.entries(TYPES)) { const o = document.createElement('option'); o.value = k; o.textContent = t.label; addType.appendChild(o); }
+  {
+    const g1 = document.createElement('optgroup'); g1.label = 'Plantillas automáticas';
+    for (const [k, l] of Object.entries(PRESET_LABELS)) { const o = document.createElement('option'); o.value = 'preset:' + k; o.textContent = '✦ ' + l; g1.appendChild(o); }
+    const g2 = document.createElement('optgroup'); g2.label = 'Elementos (manual)';
+    for (const [k, t] of Object.entries(TYPES)) { const o = document.createElement('option'); o.value = k; o.textContent = t.label; g2.appendChild(o); }
+    addType.append(g1, g2);
+  }
   document.getElementById('bAdd').onclick = () => {
-    const el = makeElement(addType.value);
+    const v = addType.value;
+    const el = v.startsWith('preset:')
+      ? makeElement('swarm', { ...PRESETS[v.slice(7)], seed: 1 + Math.floor(Math.random() * 99999) })
+      : makeElement(v);
     if (el.type === 'ticker') el.items = NAMES_DEFAULT;
     S.elements.push(el); save(); buildElementsPanel();
     list.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -575,6 +676,115 @@
     img.onerror = () => { warn.textContent = 'No se pudo cargar una imagen: revisa la ruta o URL.'; };
     img.src = src;
     return null;
+  }
+
+  const GREEK = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ';
+  const LATIN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  function letterSet(el) {
+    switch (el.set) {
+      case 'hebrewFinals': return HEBREW.map((x) => x[0]).join('');
+      case 'greek': return GREEK;
+      case 'latin': return LATIN;
+      case 'custom': return String(el.custom || '').replace(/\s+/g, '');
+      default: return HEBREW.slice(0, 22).map((x) => x[0]).join('');
+    }
+  }
+  const wrap = (v, min, max) => { const r = max - min; return ((((v - min) % r) + r) % r) + min; };
+  const hash01 = (n) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+
+  const swarmCache = new Map();
+  function getSwarm(el) {
+    const key = el.seed + '|' + el.count;
+    let pts = swarmCache.get(key);
+    if (!pts) {
+      const r = rand(el.seed * 7919 + 13);
+      pts = Array.from({ length: el.count }, (_, i) => ({
+        i, u: r(), v: r(), sz: r(), edge: r(), ph: r() * Math.PI * 2, ph2: r() * Math.PI * 2,
+        k: 1 + Math.floor(r() * 2), k2: 1 + Math.floor(r() * 3), ov: r(), ci: Math.floor(r() * 1000),
+        off: r(), tilt: r(), sd: r() < 0.5 ? -1 : 1, c2: r(), sid: i * 131 + el.seed,
+      }));
+      pts.sort((a, b) => a.sz - b.sz); // las pequeñas (lejanas) se dibujan primero
+      swarmCache.set(key, pts);
+    }
+    return pts;
+  }
+
+  // Posición base de cada letra según la disposición elegida
+  function layoutPos(layout, p, n, cx, cy, sp) {
+    const { i, u, v } = p;
+    switch (layout) {
+      case 'ring': { const a = (i / n) * Math.PI * 2 - Math.PI / 2; const R = sp * 0.42 * H; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; }
+      case 'spiral': { const t = (i + 0.5) / n; const a = t * Math.PI * 4; const R = sp * 0.48 * H * (0.1 + 0.9 * t); return [cx + Math.cos(a) * R, cy + Math.sin(a) * R]; }
+      case 'cluster': { const g = Math.sqrt(-2 * Math.log(Math.max(1e-6, u))); return [cx + g * Math.cos(2 * Math.PI * v) * 0.13 * sp * W, cy + g * Math.sin(2 * Math.PI * v) * 0.13 * sp * H]; }
+      case 'frame': {
+        const band = (0.05 + 0.25 * sp) * H, d = v * band;
+        let e = p.edge * (2 * W + 2 * H);
+        if (e < W) return [e, d];
+        e -= W; if (e < W) return [e, H - d];
+        e -= W; if (e < H) return [d, e];
+        return [W - d, e - H];
+      }
+      case 'sides': { const band = (0.05 + 0.25 * sp) * H; return [i % 2 ? W - v * band : v * band, u * H]; }
+      case 'band': return [u * W, cy + (v - 0.5) * sp * 0.35 * H];
+      case 'wave': { const t = (i + 0.5) / n; return [cx + (t - 0.5) * W * sp, cy + Math.sin(t * Math.PI * 4) * 0.12 * H + (v - 0.5) * 0.04 * H]; }
+      case 'grid': {
+        const cols = Math.max(1, Math.round(Math.sqrt((n * W) / H))), rows = Math.ceil(n / cols);
+        const cw = (W * sp) / cols, chh = (H * sp) / rows;
+        return [cx + ((i % cols) + 0.5 - cols / 2) * cw + (u - 0.5) * cw * 0.35, cy + (Math.floor(i / cols) + 0.5 - rows / 2) * chh + (v - 0.5) * chh * 0.35];
+      }
+      case 'line': { const t = (i + 0.5) / n; return [cx + (t - 0.5) * W * sp, cy]; }
+      default: return [cx + (u - 0.5) * W * sp, cy + (v - 0.5) * H * sp];
+    }
+  }
+
+  function drawSwarm(el, phase, prog) {
+    const chars = Array.from(letterSet(el));
+    if (!chars.length) return;
+    const pts = getSwarm(el), n = pts.length;
+    const cx = el.x * W, cy = el.y * H;
+    const A = (el.amount / 100) * H;
+    const dir = el.reverse ? -1 : 1;
+    const smin = Math.min(el.sizeMin, el.sizeMax), smax = Math.max(el.sizeMin, el.sizeMax);
+    ctx.globalCompositeOperation = el.blend;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (el.glow) ctx.shadowBlur = el.glow * DPR;
+    for (const p of pts) {
+      const size = ((smin + (smax - smin) * p.sz) / 100) * H;
+      let [x, y] = layoutPos(el.layout, p, n, cx, cy, el.spread);
+      // velocidad entera (1 o 2) para que el loop cierre perfecto; las grandes van más rápido si hay profundidad
+      const L = el.loops * (el.depth > 0 && p.sz > 1 - el.depth * 0.6 ? 2 : 1);
+      switch (el.motion) {
+        case 'float': x += A * 0.5 * Math.cos(p.k * phase + p.ph); y += A * Math.sin(p.k * phase + p.ph); break;
+        case 'drift': x = wrap(x + dir * prog * L * (W + 2 * size), -size, W + size); y += A * 0.3 * Math.sin(p.k * phase + p.ph); break;
+        case 'rise': y = wrap(y - dir * prog * L * (H + 2 * size), -size, H + size); x += A * 0.5 * Math.sin(p.k * phase + p.ph); break;
+        case 'fall': y = wrap(y + dir * prog * L * (H + 2 * size), -size, H + size); x += A * 0.3 * Math.sin(p.k * phase + p.ph); break;
+        case 'orbit': {
+          const a = dir * phase * L, dx = x - cx, dy = y - cy;
+          x = cx + dx * Math.cos(a) - dy * Math.sin(a); y = cy + dx * Math.sin(a) + dy * Math.cos(a); break;
+        }
+        case 'breathe': { const f = 1 + (el.amount / 30) * Math.sin(phase); x = cx + (x - cx) * f; y = cy + (y - cy) * f; break; }
+      }
+      let a = el.opacity * (1 - el.opacityVar * p.ov);
+      a *= 1 - el.twinkle * (0.5 + 0.5 * Math.sin(p.k2 * phase + p.ph2));
+      if (el.depth) a *= 1 - el.depth + el.depth * (0.35 + 0.65 * p.sz);
+      let ci = p.ci;
+      if (el.swaps > 0) {
+        const t = (prog + p.off) * el.swaps, c = Math.floor(t) % el.swaps, fr = t - Math.floor(t);
+        a *= Math.min(1, fr * 6, (1 - fr) * 6); // se desvanece justo antes de cambiar de letra
+        ci = Math.floor(hash01(p.sid + c * 17.31) * 1000);
+      }
+      if (a <= 0.004) continue;
+      const scale = 1 + el.pulse * Math.sin(p.k * phase + p.ph);
+      const rot = (p.tilt * 2 - 1) * el.tilt * Math.PI / 180 + el.spin * phase * p.sd;
+      const col = p.c2 < el.colorMix ? el.color2 : el.color;
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.fillStyle = col;
+      if (el.glow) ctx.shadowColor = col;
+      ctx.font = fontFor(el.font, Math.max(2, Math.round(size * scale)));
+      const ch = chars[ci % chars.length];
+      if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillText(ch, 0, 0); ctx.restore(); }
+      else ctx.fillText(ch, x, y);
+    }
   }
 
   const particleCache = new Map();
@@ -665,6 +875,7 @@
         }
         break;
       }
+      case 'swarm': drawSwarm(el, phase, prog); break;
       case 'particles': {
         ctx.globalCompositeOperation = 'lighter';
         for (const pt of getParticles(el)) {
