@@ -59,6 +59,12 @@
   .el-body { padding: 0 10px 8px; border-top: 1px dashed rgba(201,164,92,0.2); }
   .el.collapsed .el-body { display: none; }
   .empty { font-size: 12px; opacity: 0.6; padding: 6px 0; }
+  .letters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 4px; }
+  .letters button { padding: 4px 0 2px; display: grid; justify-items: center; line-height: 1.1; }
+  .letters button b { font: 700 20px "Frank Ruhl Libre", "Times New Roman", serif; color: #f2e6c9; }
+  .letters button small { font-size: 9px; opacity: 0.7; }
+  .letters button.on { background: rgba(201,164,92,0.45); border-color: #f6c56b; }
+  .letters-hint { font-size: 10px; opacity: 0.6; margin-top: 4px; }
   .warn { color: #ff9aa9; font-size: 11px; min-height: 1em; }
 </style>
 </head>
@@ -144,6 +150,7 @@
       label: 'Texto / letra',
       fields: [
         { key: 'text', label: 'Texto', type: 'text', def: 'NameFlyrt' },
+        { key: '_letters', label: 'Letras hebreas', type: 'letters', ui: true },
         { key: 'font', label: 'Fuente', type: 'select', options: FONTS, def: 'serif' },
         { key: 'size', label: 'Tamaño (% del alto)', min: 1, max: 120, step: 0.5, def: 10 },
         ...POS,
@@ -226,6 +233,18 @@
     },
   };
 
+  // Alfabeto hebreo: [letra, nombre, significado tradicional]
+  const HEBREW = [
+    ['א', 'Álef', 'Buey, fuerza'], ['ב', 'Bet', 'Casa'], ['ג', 'Guímel', 'Camello'], ['ד', 'Dálet', 'Puerta'],
+    ['ה', 'He', 'Ventana, aliento'], ['ו', 'Vav', 'Gancho, clavo'], ['ז', 'Zayin', 'Espada'], ['ח', 'Jet', 'Cerca, muro'],
+    ['ט', 'Tet', 'Serpiente'], ['י', 'Yod', 'Mano'], ['כ', 'Kaf', 'Palma de la mano'], ['ל', 'Lámed', 'Aguijada'],
+    ['מ', 'Mem', 'Agua'], ['נ', 'Nun', 'Pez'], ['ס', 'Sámej', 'Apoyo'], ['ע', 'Ayin', 'Ojo'],
+    ['פ', 'Pe', 'Boca'], ['צ', 'Tsade', 'Anzuelo'], ['ק', 'Qof', 'Nuca'], ['ר', 'Resh', 'Cabeza'],
+    ['ש', 'Shin', 'Diente, fuego'], ['ת', 'Tav', 'Marca, señal'],
+    ['ך', 'Kaf final', 'Forma final de Kaf'], ['ם', 'Mem final', 'Forma final de Mem'], ['ן', 'Nun final', 'Forma final de Nun'],
+    ['ף', 'Pe final', 'Forma final de Pe'], ['ץ', 'Tsade final', 'Forma final de Tsade'],
+  ];
+
   const NAMES_DEFAULT = [
     'María · Amada', 'Sofía · Sabiduría', 'Gabriel · Fuerza de Dios', 'Daniel · Dios es mi juez',
     'Elena · Antorcha', 'Mateo · Don de Dios', 'Isabel · Promesa de Dios', 'Valentina · Valiente',
@@ -235,7 +254,7 @@
   const uid = () => Math.random().toString(36).slice(2, 9);
   function makeElement(type, overrides = {}) {
     const el = { id: uid(), type, on: true, name: TYPES[type].label };
-    for (const f of TYPES[type].fields) el[f.key] = f.def;
+    for (const f of TYPES[type].fields) if (!f.ui) el[f.key] = f.def;
     return Object.assign(el, overrides);
   }
   function defaultElements() {
@@ -307,7 +326,31 @@
   function fieldRow(f, obj, onChange) {
     const row = document.createElement('div');
     const t = f.type || 'range';
-    if (t === 'color' || t === 'check') {
+    if (t === 'letters') {
+      row.className = 'row';
+      const label = document.createElement('label'); label.textContent = f.label;
+      const grid = document.createElement('div'); grid.className = 'letters';
+      for (const [ch, nm, mean] of HEBREW) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.title = `${nm} · ${mean}  (Mayús + clic: añadir al texto)`;
+        if (obj.text === ch) b.className = 'on';
+        const big = document.createElement('b'); big.textContent = ch;
+        const small = document.createElement('small'); small.textContent = nm;
+        b.append(big, small);
+        b.onclick = (e) => {
+          obj.text = e.shiftKey ? (obj.text || '') + ch : ch;
+          obj.font = 'hebrew';
+          if (!e.shiftKey && obj.name && /^(Letra |Texto)/.test(obj.name)) obj.name = `Letra ${ch} · ${nm}`;
+          onChange(f);
+          buildElementsPanel();
+        };
+        grid.appendChild(b);
+      }
+      const hint = document.createElement('div'); hint.className = 'letters-hint';
+      hint.textContent = 'Clic: usar esa letra · Mayús + clic: añadirla al texto (para formar palabras)';
+      row.append(label, grid, hint);
+    } else if (t === 'color' || t === 'check') {
       row.className = 'row inline';
       const span = document.createElement('span'); span.textContent = f.label;
       const input = document.createElement('input');
